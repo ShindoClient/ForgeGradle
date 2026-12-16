@@ -35,6 +35,7 @@ import org.gradle.api.artifacts.*;
 import org.gradle.api.artifacts.component.ComponentIdentifier;
 import org.gradle.api.artifacts.result.*;
 import org.gradle.api.file.ConfigurableFileCollection;
+import org.gradle.api.file.ConfigurableFileTree;
 import org.gradle.api.internal.plugins.DslObject;
 import org.gradle.api.plugins.JavaPlugin;
 import org.gradle.api.plugins.JavaPluginExtension;
@@ -469,8 +470,10 @@ public abstract class UserBasePlugin<T extends UserBaseExtension> extends BasePl
         Javadoc javadoc = (Javadoc) project.getTasks().getByName(JavaPlugin.JAVADOC_TASK_NAME);
         javadoc.setClasspath(main.getOutput().plus(main.getCompileClasspath()));
 
-        // libs folder dependencies
-        project.getDependencies().add(JavaPlugin.IMPLEMENTATION_CONFIGURATION_NAME, project.fileTree("libs"));
+        // libs folder dependencies (jars only, anything else breaks shadowJar)
+        ConfigurableFileTree libs = project.fileTree("libs");
+        libs.include("**/*.jar");
+        project.getDependencies().add(JavaPlugin.IMPLEMENTATION_CONFIGURATION_NAME, libs);
 
         // set the compile target
         javaConv.setSourceCompatibility("8");
