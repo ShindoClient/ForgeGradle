@@ -33,7 +33,10 @@ import org.gradle.api.tasks.bundling.Jar;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
+import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.stream.Collectors;
 
 public class ReobfTaskFactory implements NamedDomainObjectFactory<IReobfuscator> {
     private final UserBasePlugin<?> plugin;
@@ -49,6 +52,7 @@ public class ReobfTaskFactory implements NamedDomainObjectFactory<IReobfuscator>
 
         task.dependsOn(Constants.TASK_GENERATE_SRGS, jarName);
         task.mustRunAfter("test");
+        orderArchivesSharingOutput(task, jarName);
 
         task.setJar(new Closure<File>(ReobfTaskFactory.class) {
             public File call() {
@@ -73,6 +77,30 @@ public class ReobfTaskFactory implements NamedDomainObjectFactory<IReobfuscator>
         });
 
         return wrapper;
+    }
+
+    /**
+     * Other archive tasks (usually shadowJar with an empty classifier) may write to the same file as the reobfuscated
+     * jar. The required order is then: jar, the other task, reobf. Both relations are resolved lazily, so archive
+     * names configured later in the build script are honored.
+     */
+    private void orderArchivesSharingOutput(TaskSingleReobf task, String jarName) {
+        Project project = plugin.project;
+
+        task.dependsOn((Callable<List<Jar>>) () -> project.getTasks().withType(Jar.class).stream()
+                .filter(other -> sharesOutput(other, jarName))
+                .collect(Collectors.toList()));
+
+        project.getTasks().withType(Jar.class).configureEach(other -> other.mustRunAfter(
+                (Callable<Object>) () -> sharesOutput(other, jarName) ? jarName : Collections.emptyList()));
+    }
+
+    private boolean sharesOutput(Jar other, String jarName) {
+        if (other.getName().equals(jarName)) {
+            return false;
+        }
+        Jar jar = (Jar) plugin.project.getTasks().getByName(jarName);
+        return other.getArchiveFile().get().getAsFile().equals(jar.getArchiveFile().get().getAsFile());
     }
 
     public class ReobfTaskWrapper implements IReobfuscator {
