@@ -40,13 +40,19 @@ public abstract class TweakerPlugin extends UserVanillaBasePlugin<TweakerExtensi
 
         TweakerExtension ext = getExtension();
 
-        if (Strings.isNullOrEmpty(ext.getTweakClass())) {
-            throw new GradleConfigurationException("You must set the tweak class of your tweaker!");
+        List<String> tweakClasses = ext.getTweakClasses();
+
+        if (tweakClasses.isEmpty()) {
+            throw new GradleConfigurationException(
+                    "You must set at least one tweak class!"
+            );
         }
 
-        // add fml tweaker to manifest
         Jar jarTask = (Jar) project.getTasks().getByName("jar");
-        jarTask.getManifest().getAttributes().put("TweakClass", ext.getTweakClass());
+        jarTask.getManifest().getAttributes().put(
+                "TweakClass",
+                tweakClasses.get(0)
+        );
     }
 
     @Override
@@ -67,8 +73,12 @@ public abstract class TweakerPlugin extends UserVanillaBasePlugin<TweakerExtensi
     @Override
     protected List<String> getClientRunArgs(TweakerExtension ext) {
         List<String> out = super.getClientRunArgs(ext);
-        out.add("--tweakClass");
-        out.add(ext.getTweakClass());
+
+        for (String tweakClass : ext.getTweakClasses()) {
+            out.add("--tweakClass");
+            out.add(tweakClass);
+        }
+
         return out;
     }
 
@@ -80,8 +90,12 @@ public abstract class TweakerPlugin extends UserVanillaBasePlugin<TweakerExtensi
     @Override
     protected List<String> getServerRunArgs(TweakerExtension ext) {
         List<String> out = super.getServerRunArgs(ext);
-        out.add("--tweakClass");
-        out.add(ext.getTweakClass());
+
+        for (String tweakClass : ext.getTweakClasses()) {
+            out.add("--tweakClass");
+            out.add(tweakClass);
+        }
+
         return out;
     }
 

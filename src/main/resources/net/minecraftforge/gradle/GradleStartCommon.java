@@ -25,6 +25,7 @@ import com.google.common.collect.Maps;
 import joptsimple.NonOptionArgumentSpec;
 import joptsimple.OptionParser;
 import joptsimple.OptionSet;
+import joptsimple.OptionSpec;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -138,6 +139,11 @@ public abstract class GradleStartCommon {
         final OptionParser parser = new OptionParser();
         parser.allowsUnrecognizedOptions();
 
+        OptionSpec<String> tweakClassOption = parser
+                .accepts("tweakClass")
+                .withRequiredArg()
+                .ofType(String.class);
+
         for (String key : argMap.keySet()) {
             parser.accepts(key).withRequiredArg().ofType(String.class);
         }
@@ -155,6 +161,12 @@ public abstract class GradleStartCommon {
         }
 
         extras = Lists.newArrayList(nonOption.values(options));
+
+        for (String tweakClass : options.valuesOf(tweakClassOption)) {
+            extras.add("--tweakClass");
+            extras.add(tweakClass);
+        }
+
         LOGGER.info("Extra: " + extras);
     }
 }

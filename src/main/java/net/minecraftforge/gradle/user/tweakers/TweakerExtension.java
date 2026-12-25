@@ -1,41 +1,73 @@
-/*
- * A Gradle plugin for the creation of Minecraft mods and MinecraftForge plugins.
- * Copyright (C) 2013 Minecraft Forge
- *
- * This library is free software; you can redistribute it and/or
- * modify it under the terms of the GNU Lesser General Public
- * License as published by the Free Software Foundation; either
- * version 2.1 of the License, or (at your option) any later version.
- *
- * This library is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
- * Lesser General Public License for more details.
- *
- * You should have received a copy of the GNU Lesser General Public
- * License along with this library; if not, write to the Free Software
- * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301
- * USA
- */
 package net.minecraftforge.gradle.user.tweakers;
 
 import net.minecraftforge.gradle.common.Constants;
 import net.minecraftforge.gradle.user.UserBaseExtension;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 public class TweakerExtension extends UserBaseExtension {
-    private Object tweakClass;
+    private final List<Object> tweakClasses = new ArrayList<>();
     private Object mainClass = "net.minecraft.launchwrapper.Launch";
 
     public TweakerExtension(TweakerPlugin plugin) {
         super(plugin);
     }
 
+    /**
+     * Backwards-compatible getter.
+     * Returns the first configured tweak class.
+     */
     public String getTweakClass() {
-        return Constants.resolveString(tweakClass);
+        return tweakClasses.isEmpty()
+                ? null
+                : Constants.resolveString(tweakClasses.get(0));
     }
 
+    /**
+     * Backwards-compatible setter.
+     * Replaces the configured tweak classes.
+     */
     public void setTweakClass(Object tweakClass) {
-        this.tweakClass = tweakClass;
+        tweakClasses.clear();
+
+        if (tweakClass != null) {
+            tweakClasses.add(tweakClass);
+        }
+    }
+
+    /**
+     * Adds another tweak class.
+     */
+    public void addTweakClass(Object tweakClass) {
+        if (tweakClass != null) {
+            tweakClasses.add(tweakClass);
+        }
+    }
+
+    /**
+     * Adds multiple tweak classes.
+     */
+    public void tweakClasses(Object... tweakClasses) {
+        Collections.addAll(this.tweakClasses, tweakClasses);
+    }
+
+    /**
+     * Returns all resolved tweak classes.
+     */
+    public List<String> getTweakClasses() {
+        List<String> result = new ArrayList<>();
+
+        for (Object tweakClass : tweakClasses) {
+            String resolved = Constants.resolveString(tweakClass);
+
+            if (resolved != null && !resolved.isEmpty()) {
+                result.add(resolved);
+            }
+        }
+
+        return result;
     }
 
     public String getMainClass() {
